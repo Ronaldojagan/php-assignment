@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assignment 2 - Todo List</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="../index.php">Assignments</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="../index.php">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="../assignment1/index.php">1. Student Details</a></li>
+          <li class="nav-item"><a class="nav-link active fw-semibold text-primary" href="index.html">2. Todo List</a></li>
+          <li class="nav-item"><a class="nav-link" href="../assignment3/index.php">3. String Replace</a></li>
+          <li class="nav-item"><a class="nav-link" href="../assignment4/index.php">4. Date Days</a></li>
+          <li class="nav-item"><a class="nav-link" href="../assignment5/index.php">5. HTML Replace</a></li>
+          <li class="nav-item"><a class="nav-link" href="../assignment6/index.php">6. Triplet Sum</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <h1 class="h3 mb-1">Todo List</h1>
+    <p class="text-muted mb-4">Todo list using a JavaScript array (no database).</p>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Add Task</h2>
+        <form id="todoForm" class="d-flex gap-2 flex-wrap">
+          <input type="text" class="form-control flex-grow-1" style="min-width: 240px; flex-basis: 0;" id="todoInput" placeholder="Enter a task" autocomplete="off">
+          <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+        <div id="todoError" class="text-danger small mt-1"></div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <span id="taskCount" class="text-muted small">0 total (0 completed)</span>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-primary filter-btn active" data-filter="all">All</button>
+            <button type="button" class="btn btn-outline-primary filter-btn" data-filter="pending">Pending</button>
+            <button type="button" class="btn btn-outline-primary filter-btn" data-filter="completed">Completed</button>
+          </div>
+        </div>
+
+        <ul id="todoList" class="list-group"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const todos = [];
+    let nextId = 1;
+    let currentFilter = 'all';
+    let editingId = null;
+
+    const todoForm = document.getElementById('todoForm');
+    const todoInput = document.getElementById('todoInput');
+    const todoError = document.getElementById('todoError');
+    const todoList = document.getElementById('todoList');
+    const taskCount = document.getElementById('taskCount');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    function addTodo(text) {
+      const value = text.trim();
+      if (!value) {
+        todoError.textContent = 'Please enter a task.';
+        return;
+      }
+      todoError.textContent = '';
+      todos.push({ id: nextId++, text: value, completed: false });
+      todoInput.value = '';
+      renderTodos();
+    }
+
+    function toggleComplete(id) {
+      const item = todos.find((t) => t.id === id);
+      if (item) {
+        item.completed = !item.completed;
+        renderTodos();
+      }
+    }
+
+    function startEdit(id) {
+      editingId = id;
+      renderTodos();
+      const input = document.getElementById('edit-input-' + id);
+      if (input) input.focus();
+    }
+
+    function saveEdit(id) {
+      const input = document.getElementById('edit-input-' + id);
+      if (!input) return;
+      const value = input.value.trim();
+      if (!value) {
+        input.classList.add('is-invalid');
+        input.focus();
+        return;
+      }
+      const item = todos.find((t) => t.id === id);
+      if (item) item.text = value;
+      editingId = null;
+      renderTodos();
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      const idx = todos.findIndex((t) => t.id === id);
+      if (idx !== -1) todos.splice(idx, 1);
+      if (editingId === id) editingId = null;
+      renderTodos();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function renderTodos() {
+      const completedCount = todos.filter((t) => t.completed).length;
+      taskCount.textContent = `${todos.length} total (${completedCount} completed)`;
+
+      const filtered = todos.filter((t) => {
+        if (currentFilter === 'completed') return t.completed;
+        if (currentFilter === 'pending') return !t.completed;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        todoList.innerHTML = `<li class="list-group-item text-center text-muted py-3">${todos.length === 0 ? 'No tasks added yet.' : 'No tasks in this filter.'}</li>`;
+        return;
+      }
+
+      todoList.innerHTML = filtered.map((item) => {
+        if (editingId === item.id) {
+          return `
+            <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div class="flex-grow-1" style="min-width: 220px;">
+                <input type="text" class="form-control form-control-sm" id="edit-input-${item.id}" value="${escapeHtml(item.text)}"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();saveEdit(${item.id});}else if(event.key==='Escape'){cancelEdit();}">
+              </div>
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-success btn-sm" onclick="saveEdit(${item.id})">Save</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cancelEdit()">Cancel</button>
+              </div>
+            </li>
+          `;
+        }
+
+        return `
+          <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2 ${item.completed ? 'list-group-item-light' : ''}">
+            <div class="d-flex align-items-center gap-2 flex-grow-1">
+              <input class="form-check-input mt-0" type="checkbox" ${item.completed ? 'checked' : ''} onchange="toggleComplete(${item.id})">
+              <span class="${item.completed ? 'text-decoration-line-through text-muted' : ''}">${escapeHtml(item.text)}</span>
+            </div>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-primary btn-sm" onclick="startEdit(${item.id})">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteTodo(${item.id})">Delete</button>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    todoForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addTodo(todoInput.value);
+    });
+
+    todoInput.addEventListener('input', () => {
+      todoError.textContent = '';
+    });
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        filterButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTodos();
+      });
+    });
+
+    renderTodos();
+  </script>
+</body>
+</html>
